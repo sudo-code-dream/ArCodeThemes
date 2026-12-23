@@ -1,0 +1,26 @@
+{
+  "name": "arcode-opensource",
+  "version": "2027.2.21.21",
+  "private": true,
+  "description": "Arcode desktop workspace — open-source, gate-free release.",
+  "license": "MIT",
+  "scripts": {
+    "patch": "node scripts/apply-opensource-patch.mjs app",
+    "patch:check": "node scripts/apply-opensource-patch.mjs src/desktop --check",
+    "patch:dry": "node scripts/apply-opensource-patch.mjs src/desktop --dry-run",
+    "check": "node scripts/check-repo.mjs",
+    "inventory": "node scripts/inventory.mjs",
+    "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1",
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "release:archive": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1",
+    "build:linux": "bash scripts/build-linux.sh",
+    "engine:linux": "node scripts/fetch-engine.mjs --target build/linux/arcode/desktop-pkg/resources",
+    "test:service-shim": "node scripts/test-service-shim.mjs",
+    "verify:linux": "bash scripts/verify-linux.sh",
+    "release:linux:archive": "bash scripts/package-release-linux.sh",
+    "install:linux": "bash installer/linux/install.sh"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

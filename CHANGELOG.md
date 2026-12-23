@@ -1,0 +1,139 @@
+﻿# Changelog
+
+All notable changes to Arcode are documented here. Versions follow the
+application's own version scheme (see `app/VERSION`).
+
+## [Unreleased]
+
+### Fixed
+
+- **Windows launch fork storm (electron.exe <-> arcode.exe).** Electron 44 no
+  longer resolves a positional app path through its default app, so the custom
+  `resources/default_app.asar` fell through to the launcher and looped.
+  - `packaging/default-app/index.js` now keeps the stock Electron CLI contract
+    (positional app path, `--app=`, `--version`, `--abi`, `--require`,
+    `--interactive`, HTML/URL targets) and only hands off to the tree launcher
+    when Electron is started with no app target.
+  - `scripts/make-default-app.mjs --tree <app>` rebuilds the asar; wired into
+    both `scripts/build.ps1` and `scripts/build-linux.sh`.
+  - `launcher/windows/arcode.c` + `scripts/build-launcher.ps1` rebuild the
+    Windows launcher as a native C binary with icon/version resources.
+
+### Added
+
+- **Linux support** (`feat/linux-support`, closes issue #1).
+  - `scripts/build-linux.sh` stages `src/desktop` into a portable tree, unpacks
+    Electron 44.9.1 for `linux-x64`/`linux-arm64`, installs production
+    dependencies, patches, and verifies.
+  - `scripts/verify-linux.sh` mirrors `verify.ps1` for the Linux layout and adds
+    launcher `sh -n`, executable-bit, engine-hash, desktop-entry and AppStream
+    checks.
+  - `scripts/package-release-linux.sh` produces `.tar.gz`, optional `.deb` and
+    optional `.AppImage`, and merges `release/SHA256SUMS.txt`.
+  - `launcher/linux/arcode` replaces `arcode.exe`: resolves symlinks, picks a
+    sandbox mode from setuid/`unprivileged_userns_clone`, detects Wayland, and
+    adds `--disable-dev-shm-usage` on small `/dev/shm`.
+  - `installer/linux/` adds a rootless installer, an uninstaller path, the
+    `ai.arcode.desktop` entry, icons for hicolor 32/64/128/256, and AppStream
+    metadata.
+  - `docs/BUILDING-LINUX.md`, `docs/INSTALL-LINUX.md`.
+  - `.github/workflows/linux.yml`: source checks on `ubuntu-24.04` plus a build
+    job that uploads the tarball.
+- `scripts/apply-opensource-patch.mjs` flags: `--check` (exit 1 when the
+  bundle still needs patching), `--dry-run` (print planned change set and
+  resulting SHA-256), `--json` (machine-readable output).
+- `scripts/check-repo.mjs` â€” repository health checks: required files, local
+  markdown links, npm script wiring, forbidden secret material, 100 MB file
+  limit, source bundle gate state, placeholder markers.
+- `scripts/inventory.mjs` â€” file counts, sizes by area/extension, largest files.
+- Docs: `docs/FAQ.md`, `docs/SOURCE-MAP.md`, `docs/SECURITY-MODEL.md`,
+  `docs/TROUBLESHOOTING.md`.
+- `CONTRIBUTORS.md`, `CITATION.cff`, issue templates, pull request template.
+- CI: patch `--check`, repo checks, inventory output.
+
+### Changed
+
+- Root `package.json` gains `patch:check`, `patch:dry`, `check`, `inventory`
+  scripts.
+- Commit authorship aligned to the repository owner's GitHub account.
+
+### Fixed
+
+- **Linux: `Server process exited with code 1` / `Desktop IPC handler failed`**
+  (issue #5). The shell starts its backend with `opencode serve --service` and
+  expects a `service.json` registration; the published npm engine
+  (`opencode-linux-<arch>`) has plain `serve` only and exits 1 with its help
+  text when handed the flag.
+  - `scripts/apply-opensource-patch.mjs` now inspects the engine in
+    `desktop-pkg/resources/` and swaps the service chunk for
+    `packaging/stock-engine-service.js` when `--service` is absent: plain
+    `serve --hostname 127.0.0.1 --port 0`, listening URL read from stdout,
+    recorded in the same `service.json` shape the shell reads.
+  - A fork engine keeps the original client, so the Windows tree is unchanged.
+  - `scripts/test-service-shim.mjs` covers detection, idempotence, discovery
+    (dead pid, unreachable URL, live service) and spawn/stop against a stub
+    engine; wired into `linux.yml`.
+  - `scripts/verify-linux.sh` asserts the engine/chunk pairing and fails on a
+    mismatch.
+  - `docs/BUILDING-LINUX.md` gains an "Engine CLI contract" section plus two
+    troubleshooting rows; README FAQ entry added.
+
+### Fixed
+
+### Fixed
+
+- **Linux: `spawn .../resources/opencode-cli ENOENT`** (issue #3). The Linux
+  build staged no engine binary, so every session aborted with `Failed to start
+  server`.
+  - `scripts/fetch-engine.mjs` resolves the engine from `vendor/`, the npm
+    package `opencode-linux-<arch>` (integrity checked), or the `sst/opencode`
+    release asset, and writes `opencode-cli`, `.version` and `.hash`.
+  - `scripts/build-linux.sh` now fails the build when the engine cannot be
+    resolved instead of producing a tree that crashes on first session; adds
+    `--skip-engine`, `--engine-from`, `--engine-version`, `--engine-source`.
+  - `launcher/linux/arcode` seeds the engine from an `opencode` on `PATH` and
+    prints the exact fix command when it is still missing.
+  - `installer/linux/install.sh` resolves the engine into the installed tree.
+  - `scripts/verify-linux.sh` treats a missing engine, a non-executable engine
+    or a missing `opencode-cli.version` as a failure.
+  - CI asserts the tarball contains `desktop-pkg/resources/opencode-cli`.
+- Shield dialog showed `HTTP 404` when the running engine used the legacy
+  `/_olliecode/*` route prefix. The renderer fetch helper now normalises the
+  base URL to its origin and retries the alternate prefix on an empty 404;
+  verifiers check the fallback and still reject stale ollie-prefix calls.
+
+## [2027.2.21.21-v2-beta] â€” 2026-12-21
+
+Open-source release.
+
+### Removed
+
+- Machine-locked license gate at startup. The app no longer reads a license
+  cache, checks a token, binds to a hardware id, or shows an activation dialog.
+- License server calls (`/api/activate`, `/api/trial`, `/api/validate`) from
+  the application bundle â€” the code paths that referenced them are unreachable.
+- License IPC handler registration (`license-status`, `license-activate`,
+  `license-trial`, `license-manage-open`, `license-full-key`, â€¦).
+- Build-time obfuscation for the public bundle; the readable main bundle is
+  the source of truth.
+- Private signing keys, license-server test data, and self-signed test TLS
+  material from the shipped tree.
+
+### Changed
+
+- Version-locked `2027.x` behaviour branches in the main bundle are now
+  unconditional, so the app no longer relies on the version string to behave
+  as a private build.
+- Added repo tooling: deterministic gate-removal patch, full verification
+  script, staging/build script, portable packaging script, GitHub Actions CI.
+
+### Added
+
+- Professional repository layout (`src/`, `scripts/`, `docs/`, `installer/`).
+- Inno Setup installer for the open-source build (`release/arcode-opensource-setup.exe`).
+- Portable ZIP (`release/arcode-opensource-2027.2.21.21-win-x64.zip`) and
+  `SHA256SUMS.txt`.
+
+## Earlier versions
+
+Earlier builds were distributed privately and had no public changelog.

@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "outputDirectory": "theme-server/public",
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 15
+    }
+  },
+  "rewrites": [
+    { "source": "/auth/:path*", "destination": "/api/index" },
+    { "source": "/api/:path+", "destination": "/api/index" }
+  ]
+}

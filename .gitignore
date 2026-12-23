@@ -1,0 +1,33 @@
+# Full portable runtime — distributed through GitHub Releases.
+# electron.exe (~235 MB), opencode-cli.exe (~258 MB) and freebuff.exe (~127 MB)
+# exceed GitHub's 100 MB per-file hard limit.
+app/
+
+# Built artifacts attached to GitHub Releases (checksums stay tracked)
+release/*.zip
+release/*.exe
+release/*.tar.gz
+release/*.deb
+release/*.AppImage
+
+# Linux staging tree and cached runtimes
+build/
+vendor/electron/
+vendor/appimagetool*
+
+# Dependencies and caches
+node_modules/
+**/.cache/
+*.log
+*.pre-license
+*.bak
+tmp/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# fud00 theme server: local secrets and runtime data
+theme-server/config.json
+theme-server/data/
+.vercel/
