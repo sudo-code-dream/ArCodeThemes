@@ -1,5 +1,7 @@
 {
   "framework": null,
+  "installCommand": "echo skip-install",
+  "buildCommand": "echo skip-build",
   "outputDirectory": "theme-server/public",
   "functions": {
     "api/index.mjs": {
